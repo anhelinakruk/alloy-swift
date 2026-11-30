@@ -251,9 +251,9 @@ typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureStr
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_CREATE_ESCROW
-#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_CREATE_ESCROW
-uint64_t uniffi_alloy_swift_fn_func_create_escrow(RustBuffer mnemonic, RustBuffer rpc_url, RustBuffer contract, RustBuffer amount_wei, RustBuffer invite_signer, RustBuffer terms_hash
+#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_CREATE_OFFER
+#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_CREATE_OFFER
+uint64_t uniffi_alloy_swift_fn_func_create_offer(RustBuffer mnemonic, RustBuffer rpc_url, RustBuffer contract, RustBuffer price_wei, RustBuffer invite_signer, RustBuffer terms_hash
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_DERIVE_ADDRESS_FROM_MNEMONIC
@@ -264,6 +264,11 @@ uint64_t uniffi_alloy_swift_fn_func_derive_address_from_mnemonic(RustBuffer mnem
 #ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_ESCROW_ACTION
 #define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_ESCROW_ACTION
 uint64_t uniffi_alloy_swift_fn_func_escrow_action(RustBuffer mnemonic, RustBuffer rpc_url, RustBuffer contract, RustBuffer action, uint64_t id
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_FUND_ESCROW
+#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_FUND_ESCROW
+uint64_t uniffi_alloy_swift_fn_func_fund_escrow(RustBuffer mnemonic, RustBuffer rpc_url, RustBuffer contract, uint64_t id, RustBuffer invite_key
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_GENERATE_INVITE_KEY
@@ -295,11 +300,6 @@ RustBuffer uniffi_alloy_swift_fn_func_invite_key_address(RustBuffer private_key,
 #ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_IS_VALID_ADDRESS
 #define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_IS_VALID_ADDRESS
 int8_t uniffi_alloy_swift_fn_func_is_valid_address(RustBuffer address, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_JOIN_ESCROW
-#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_JOIN_ESCROW
-uint64_t uniffi_alloy_swift_fn_func_join_escrow(RustBuffer mnemonic, RustBuffer rpc_url, RustBuffer contract, uint64_t id, RustBuffer invite_key
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_FN_FUNC_LIST_ESCROWS_FOR
@@ -622,9 +622,9 @@ void ffi_alloy_swift_rust_future_free_void(uint64_t handle
 void ffi_alloy_swift_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_CREATE_ESCROW
-#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_CREATE_ESCROW
-uint16_t uniffi_alloy_swift_checksum_func_create_escrow(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_CREATE_OFFER
+#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_CREATE_OFFER
+uint16_t uniffi_alloy_swift_checksum_func_create_offer(void
     
 );
 #endif
@@ -637,6 +637,12 @@ uint16_t uniffi_alloy_swift_checksum_func_derive_address_from_mnemonic(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_ESCROW_ACTION
 #define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_ESCROW_ACTION
 uint16_t uniffi_alloy_swift_checksum_func_escrow_action(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_FUND_ESCROW
+#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_FUND_ESCROW
+uint16_t uniffi_alloy_swift_checksum_func_fund_escrow(void
     
 );
 #endif
@@ -673,12 +679,6 @@ uint16_t uniffi_alloy_swift_checksum_func_invite_key_address(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_IS_VALID_ADDRESS
 #define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_IS_VALID_ADDRESS
 uint16_t uniffi_alloy_swift_checksum_func_is_valid_address(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_JOIN_ESCROW
-#define UNIFFI_FFIDEF_UNIFFI_ALLOY_SWIFT_CHECKSUM_FUNC_JOIN_ESCROW
-uint16_t uniffi_alloy_swift_checksum_func_join_escrow(void
     
 );
 #endif

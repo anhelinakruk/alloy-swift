@@ -531,36 +531,18 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 public struct EscrowInfo {
     public var id: UInt64
-    public var buyer: String
-    public var seller: String?
+    public var buyer: String?
+    public var seller: String
     public var amountWei: String
     public var state: EscrowState
-    /**
-     * Unix seconds; `None` until the contract sets it.
-     */
     public var shipDeadline: UInt64?
     public var confirmDeadline: UInt64?
-    /**
-     * Address of the invite key; a link's key must match it to join.
-     */
     public var inviteSigner: String
-    /**
-     * keccak256 of the description, 0x-hex; all zeros when there is none.
-     */
     public var termsHash: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: UInt64, buyer: String, seller: String?, amountWei: String, state: EscrowState, 
-        /**
-         * Unix seconds; `None` until the contract sets it.
-         */shipDeadline: UInt64?, confirmDeadline: UInt64?, 
-        /**
-         * Address of the invite key; a link's key must match it to join.
-         */inviteSigner: String, 
-        /**
-         * keccak256 of the description, 0x-hex; all zeros when there is none.
-         */termsHash: String) {
+    public init(id: UInt64, buyer: String?, seller: String, amountWei: String, state: EscrowState, shipDeadline: UInt64?, confirmDeadline: UInt64?, inviteSigner: String, termsHash: String) {
         self.id = id
         self.buyer = buyer
         self.seller = seller
@@ -633,8 +615,8 @@ public struct FfiConverterTypeEscrowInfo: FfiConverterRustBuffer {
         return
             try EscrowInfo(
                 id: FfiConverterUInt64.read(from: &buf), 
-                buyer: FfiConverterString.read(from: &buf), 
-                seller: FfiConverterOptionString.read(from: &buf), 
+                buyer: FfiConverterOptionString.read(from: &buf), 
+                seller: FfiConverterString.read(from: &buf), 
                 amountWei: FfiConverterString.read(from: &buf), 
                 state: FfiConverterTypeEscrowState.read(from: &buf), 
                 shipDeadline: FfiConverterOptionUInt64.read(from: &buf), 
@@ -646,8 +628,8 @@ public struct FfiConverterTypeEscrowInfo: FfiConverterRustBuffer {
 
     public static func write(_ value: EscrowInfo, into buf: inout [UInt8]) {
         FfiConverterUInt64.write(value.id, into: &buf)
-        FfiConverterString.write(value.buyer, into: &buf)
-        FfiConverterOptionString.write(value.seller, into: &buf)
+        FfiConverterOptionString.write(value.buyer, into: &buf)
+        FfiConverterString.write(value.seller, into: &buf)
         FfiConverterString.write(value.amountWei, into: &buf)
         FfiConverterTypeEscrowState.write(value.state, into: &buf)
         FfiConverterOptionUInt64.write(value.shipDeadline, into: &buf)
@@ -673,10 +655,6 @@ public func FfiConverterTypeEscrowInfo_lower(_ value: EscrowInfo) -> RustBuffer 
 }
 
 
-/**
- * One-off key for an invite link: the address goes into the contract,
- * the private key into the link.
- */
 public struct InviteKey {
     public var privateKey: String
     public var address: String
@@ -851,10 +829,6 @@ extension AlloyError: Foundation.LocalizedError {
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
-/**
- * Every state-changing call that targets an existing escrow by id alone.
- * Joining needs the invite key as well, see `join_escrow`.
- */
 
 public enum EscrowAction {
     
@@ -950,9 +924,6 @@ extension EscrowAction: Equatable, Hashable {}
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
-/**
- * Mirrors `Escrow.State` in the contract; order must match.
- */
 
 public enum EscrowState {
     
@@ -962,10 +933,8 @@ public enum EscrowState {
     case completed
     case disputed
     case refunded
-    /**
-     * The arbiter split the amount between both parties.
-     */
     case resolved
+    case cancelled
 }
 
 
@@ -996,6 +965,8 @@ public struct FfiConverterTypeEscrowState: FfiConverterRustBuffer {
         case 6: return .refunded
         
         case 7: return .resolved
+        
+        case 8: return .cancelled
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -1031,6 +1002,10 @@ public struct FfiConverterTypeEscrowState: FfiConverterRustBuffer {
         
         case .resolved:
             writeInt(&buf, Int32(7))
+        
+        
+        case .cancelled:
+            writeInt(&buf, Int32(8))
         
         }
     }
@@ -1174,14 +1149,11 @@ fileprivate func uniffiFutureContinuationCallback(handle: UInt64, pollResult: In
         print("uniffiFutureContinuationCallback invalid handle")
     }
 }
-/**
- * Buyer creates and funds an escrow; returns its id (the one shared in the link).
- */
-public func createEscrow(mnemonic: String, rpcUrl: String, contract: String, amountWei: String, inviteSigner: String, termsHash: String)async throws  -> UInt64  {
+public func createOffer(mnemonic: String, rpcUrl: String, contract: String, priceWei: String, inviteSigner: String, termsHash: String)async throws  -> UInt64  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_alloy_swift_fn_func_create_escrow(FfiConverterString.lower(mnemonic),FfiConverterString.lower(rpcUrl),FfiConverterString.lower(contract),FfiConverterString.lower(amountWei),FfiConverterString.lower(inviteSigner),FfiConverterString.lower(termsHash)
+                uniffi_alloy_swift_fn_func_create_offer(FfiConverterString.lower(mnemonic),FfiConverterString.lower(rpcUrl),FfiConverterString.lower(contract),FfiConverterString.lower(priceWei),FfiConverterString.lower(inviteSigner),FfiConverterString.lower(termsHash)
                 )
             },
             pollFunc: ffi_alloy_swift_rust_future_poll_u64,
@@ -1205,14 +1177,25 @@ public func deriveAddressFromMnemonic(mnemonic: String)async throws  -> String  
             errorHandler: FfiConverterTypeAlloyError_lift
         )
 }
-/**
- * Runs one of the per-escrow actions; returns the transaction hash.
- */
 public func escrowAction(mnemonic: String, rpcUrl: String, contract: String, action: EscrowAction, id: UInt64)async throws  -> String  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
                 uniffi_alloy_swift_fn_func_escrow_action(FfiConverterString.lower(mnemonic),FfiConverterString.lower(rpcUrl),FfiConverterString.lower(contract),FfiConverterTypeEscrowAction_lower(action),FfiConverterUInt64.lower(id)
+                )
+            },
+            pollFunc: ffi_alloy_swift_rust_future_poll_rust_buffer,
+            completeFunc: ffi_alloy_swift_rust_future_complete_rust_buffer,
+            freeFunc: ffi_alloy_swift_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeAlloyError_lift
+        )
+}
+public func fundEscrow(mnemonic: String, rpcUrl: String, contract: String, id: UInt64, inviteKey: String)async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_alloy_swift_fn_func_fund_escrow(FfiConverterString.lower(mnemonic),FfiConverterString.lower(rpcUrl),FfiConverterString.lower(contract),FfiConverterUInt64.lower(id),FfiConverterString.lower(inviteKey)
                 )
             },
             pollFunc: ffi_alloy_swift_rust_future_poll_rust_buffer,
@@ -1242,9 +1225,6 @@ public func generateMnemonic(bytes: Data)async throws  -> String  {
             errorHandler: FfiConverterTypeAlloyError_lift
         )
 }
-/**
- * Native ETH balance in wei.
- */
 public func getBalance(rpcUrl: String, address: String)async throws  -> String  {
     return
         try  await uniffiRustCallAsync(
@@ -1273,9 +1253,6 @@ public func getEscrow(rpcUrl: String, contract: String, id: UInt64)async throws 
             errorHandler: FfiConverterTypeAlloyError_lift
         )
 }
-/**
- * Address of an invite key from a link, to check it before joining.
- */
 public func inviteKeyAddress(privateKey: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeAlloyError_lift) {
     uniffi_alloy_swift_fn_func_invite_key_address(
@@ -1290,28 +1267,6 @@ public func isValidAddress(address: String) -> Bool  {
     )
 })
 }
-/**
- * Seller joins with the invite key from the link: the key signs the
- * contract's digest for this seller's address, so the signature is useless
- * to anyone who copies it. Returns the transaction hash.
- */
-public func joinEscrow(mnemonic: String, rpcUrl: String, contract: String, id: UInt64, inviteKey: String)async throws  -> String  {
-    return
-        try  await uniffiRustCallAsync(
-            rustFutureFunc: {
-                uniffi_alloy_swift_fn_func_join_escrow(FfiConverterString.lower(mnemonic),FfiConverterString.lower(rpcUrl),FfiConverterString.lower(contract),FfiConverterUInt64.lower(id),FfiConverterString.lower(inviteKey)
-                )
-            },
-            pollFunc: ffi_alloy_swift_rust_future_poll_rust_buffer,
-            completeFunc: ffi_alloy_swift_rust_future_complete_rust_buffer,
-            freeFunc: ffi_alloy_swift_rust_future_free_rust_buffer,
-            liftFunc: FfiConverterString.lift,
-            errorHandler: FfiConverterTypeAlloyError_lift
-        )
-}
-/**
- * Every escrow where `address` is the buyer or the seller, newest first.
- */
 public func listEscrowsFor(rpcUrl: String, contract: String, address: String)async throws  -> [EscrowInfo]  {
     return
         try  await uniffiRustCallAsync(
@@ -1382,10 +1337,6 @@ public func signMessage(mnemonic: String, message: String)async throws  -> Strin
             errorHandler: FfiConverterTypeAlloyError_lift
         )
 }
-/**
- * What the contract stores for a description: keccak256 of its UTF-8 bytes,
- * or all zeros for an empty one. Callers trim the text first.
- */
 public func termsHash(description: String) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_alloy_swift_fn_func_terms_hash(
@@ -1393,9 +1344,6 @@ public func termsHash(description: String) -> String  {
     )
 })
 }
-/**
- * Plain ETH transfer with an exact wei amount; the chain id comes from the RPC.
- */
 public func transferEth(mnemonic: String, rpcUrl: String, to: String, amountWei: String)async throws  -> String  {
     return
         try  await uniffiRustCallAsync(
@@ -1410,9 +1358,6 @@ public func transferEth(mnemonic: String, rpcUrl: String, to: String, amountWei:
             errorHandler: FfiConverterTypeAlloyError_lift
         )
 }
-/**
- * Pulls the caller's whole pending balance out of the contract.
- */
 public func withdraw(mnemonic: String, rpcUrl: String, contract: String)async throws  -> String  {
     return
         try  await uniffiRustCallAsync(
@@ -1443,13 +1388,16 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_create_escrow() != 37719) {
+    if (uniffi_alloy_swift_checksum_func_create_offer() != 23216) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_alloy_swift_checksum_func_derive_address_from_mnemonic() != 12784) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_escrow_action() != 52840) {
+    if (uniffi_alloy_swift_checksum_func_escrow_action() != 26250) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_alloy_swift_checksum_func_fund_escrow() != 19872) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_alloy_swift_checksum_func_generate_invite_key() != 61488) {
@@ -1458,22 +1406,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_alloy_swift_checksum_func_generate_mnemonic() != 59518) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_get_balance() != 63558) {
+    if (uniffi_alloy_swift_checksum_func_get_balance() != 17653) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_alloy_swift_checksum_func_get_escrow() != 23611) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_invite_key_address() != 14205) {
+    if (uniffi_alloy_swift_checksum_func_invite_key_address() != 28829) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_alloy_swift_checksum_func_is_valid_address() != 45749) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_join_escrow() != 7973) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_alloy_swift_checksum_func_list_escrows_for() != 60098) {
+    if (uniffi_alloy_swift_checksum_func_list_escrows_for() != 46807) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_alloy_swift_checksum_func_pending_withdrawal() != 37471) {
@@ -1488,13 +1433,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_alloy_swift_checksum_func_sign_message() != 18055) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_terms_hash() != 47741) {
+    if (uniffi_alloy_swift_checksum_func_terms_hash() != 62342) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_transfer_eth() != 32970) {
+    if (uniffi_alloy_swift_checksum_func_transfer_eth() != 60217) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_alloy_swift_checksum_func_withdraw() != 59936) {
+    if (uniffi_alloy_swift_checksum_func_withdraw() != 57634) {
         return InitializationResult.apiChecksumMismatch
     }
 
