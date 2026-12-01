@@ -233,9 +233,15 @@ pub async fn send_eth_transaction(
 
 #[uniffi::export]
 pub fn is_valid_address(address: &str) -> bool {
-    Address::from_str(address).is_ok()
+    let hex = address.strip_prefix("0x").unwrap_or(address);
+    // Mixed case means an EIP-55 checksum, so verify it.
+    let mixed_case = hex.chars().any(|c| c.is_ascii_lowercase()) && hex.chars().any(|c| c.is_ascii_uppercase());
+    if mixed_case {
+        Address::parse_checksummed(address, None).is_ok()
+    } else {
+        Address::from_str(address).is_ok()
+    }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -243,8 +249,6 @@ mod tests {
 
     #[tokio::test]
     async fn test_generate_mnemonic() {
-        // BIP-39: 128 bits of entropy -> 12 words (what the escrow app uses),
-        // 256 bits -> 24 words.
         for (bytes, expected_words) in [(16, 12), (32, 24)] {
             let mnemonic = generate_mnemonic(&vec![0; bytes]).await.unwrap();
             let words: Vec<&str> = mnemonic.split_whitespace().collect();
@@ -268,7 +272,6 @@ mod tests {
 
     #[tokio::test]
     async fn test_derive_address_deterministic() {
-        // Same mnemonic should always produce the same address
         let test_mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
         let address1 = derive_address_from_mnemonic(test_mnemonic).await.unwrap();
@@ -286,7 +289,6 @@ mod tests {
 
         match result.unwrap_err() {
             AlloyError::MnemonicError { .. } => {
-                // Expected error type
             }
             _ => panic!("Expected MnemonicError"),
         }
@@ -294,12 +296,19 @@ mod tests {
 
     #[tokio::test]
     async fn test_generate_and_derive_integration() {
-        // Generate a mnemonic and then derive an address from it
         let mnemonic = generate_mnemonic(&[0; 32]).await.unwrap();
         let address = derive_address_from_mnemonic(&mnemonic).await.unwrap();
 
-        // Address should be valid
         assert!(address.starts_with("0x"));
         assert_eq!(address.len(), 42);
     }
+
+    #[test]
+    fn test_is_valid_address_checks_eip55_checksum() {
+        assert!(is_valid_address("0xdD72B3a21a7532862AB5beC4501AD683Dc0849D8"));
+        assert!(is_valid_address("0xdd72b3a21a7532862ab5bec4501ad683dc0849d8"));
+        assert!(!is_valid_address("0xdd72B3a21a7532862AB5beC4501AD683Dc0849D8"));
+        assert!(!is_valid_address("0x1234"));
+    }
 }
+
