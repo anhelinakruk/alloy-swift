@@ -37,7 +37,6 @@ pub async fn derive_address_from_mnemonic(mnemonic: &str) -> Result<String, Allo
         })?;
 
     let address = mnemonic_signer.address();
-    println!("Derived address: {:?}", address.to_string());
 
     Ok(address.to_string())
 }
@@ -134,9 +133,6 @@ pub async fn send_transaction(
             amount,
         };
 
-        println!("Token address: {:?}", token_address);
-        println!("To address: {:?}", to_address);
-        println!("Amount: {:?}", amount);
 
         let tx = TransactionRequest::default()
             .with_to(token_address)
@@ -151,8 +147,6 @@ pub async fn send_transaction(
                     message: e.to_string(),
                 })?;
 
-        println!("Transaction: {:?}", tx);
-        println!("Gas estimate: {:?}", gas_estimate);
 
         let tx_hash = provider
             .send_transaction(tx.with_gas_limit(gas_estimate))
@@ -166,7 +160,6 @@ pub async fn send_transaction(
                 message: e.to_string(),
             })?;
 
-        println!("Transaction sent: {:?}", tx_hash);
 
         Ok(tx_hash.to_string())
     })
