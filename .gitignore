@@ -1,2 +1,4 @@
 /target
 /generated
+.DS_Store
+xcuserdata/
